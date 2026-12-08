@@ -169,3 +169,11 @@ def update_graph(nights, price_range):
 
 if __name__ == '__main__':
     app.run(debug=True, port=8050)
+
+# Expose Flask server for Vercel
+server = app.server
+
+if __name__ == "__main__":
+    app.run(debug=True)
+else:
+    app = server
