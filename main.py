@@ -1,3 +1,4 @@
+
 import pandas as pd
 import plotly.express as px
 
@@ -42,13 +43,14 @@ for col in required_columns:
 
 df = df.dropna(subset=required_columns)
 
-# Remove invalid geographicL coordinates
-df =df[
-    df['latitude'].between(-90,90) &
-    df['longitude'].between(-100,100)
+# Remove invalid geographic coordinates
+# Corrected longitude range
+df = df[
+    df['latitude'].between(-90, 90) &
+    df['longitude'].between(-180, 180)
 ]
 
-print("Clean dataset: " , df.shape)
+print("Clean dataset:", df.shape)
 print(df.head())
 
 if df.empty:
@@ -58,8 +60,9 @@ if df.empty:
 # 3. CREATE DASH APP
 # ---------------------------------------------------------
 
-app = Dash(__name__)
-app.layout = html.Div(children=[
+dash_app = Dash(__name__)
+
+dash_app.layout = html.Div(children=[
 
     html.H1(
         children="Airbnb Listings - Monterrey",
@@ -77,31 +80,31 @@ app.layout = html.Div(children=[
         marks={i: str(i) for i in range(1, 31, 5)}
     ),
 
-html.Br(),
+    html.Br(),
 
-html.H3("Select Price Range"),
+    html.H3("Select Price Range"),
 
-dcc.RangeSlider(
-    id='price-slider',
-    min=0,
-    max=max(1000, int(df['price'].max())),
-    value=[0, min(2500, max(1000, int(df['price'].max())))],
-    step=100,
-    marks=None,
-    tooltip={
-        'placement': 'bottom',
-        'always_visible': True
-    }
-  ),
+    dcc.RangeSlider(
+        id='price-slider',
+        min=0,
+        max=max(1000, int(df['price'].max())),
+        value=[0, min(2500, max(1000, int(df['price'].max())))],
+        step=100,
+        marks=None,
+        tooltip={
+            'placement': 'bottom',
+            'always_visible': True
+        }
+    ),
 
-html.Br(),
+    html.Br(),
 
-html.Div(id='count'),
+    html.Div(id='count'),
 
-dcc.Graph(
-    id='airbnb-map',
-    style={'height': '700px'}
-)
+    dcc.Graph(
+        id='airbnb-map',
+        style={'height': '700px'}
+    )
 
 ], style={'padding': '30px'})
 
@@ -109,13 +112,14 @@ dcc.Graph(
 # 4. CALLBACK
 # ---------------------------------------------------------
 
-@app.callback(
+@dash_app.callback(
     Output(component_id='airbnb-map', component_property='figure'),
     Output(component_id='count', component_property='children'),
     Input(component_id='night-slider', component_property='value'),
     Input(component_id='price-slider', component_property='value')
 )
 def update_graph(nights, price_range):
+
     dff = df[
         (df['minimum_nights'] >= nights) &
         (df['price'] >= price_range[0]) &
@@ -164,16 +168,17 @@ def update_graph(nights, price_range):
 
 
 # ---------------------------------------------------------
-# 5. RUN APPLICATION
+# 5. VERCEL DEPLOYMENT CONFIGURATION
+# ---------------------------------------------------------
+
+# Expose Flask server for Vercel
+# Vercel expects the application object as app in main.py
+app = dash_app.server
+
+
+# ---------------------------------------------------------
+# 6. RUN APPLICATION LOCALLY IN PYCHARM
 # ---------------------------------------------------------
 
 if __name__ == '__main__':
-    app.run(debug=True, port=8050)
-
-# Expose Flask server for Vercel
-server = app.server
-
-if __name__ == "__main__":
-    app.run(debug=True)
-else:
-    app = server
+    dash_app.run(debug=True, port=8050)
